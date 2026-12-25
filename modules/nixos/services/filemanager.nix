@@ -1,7 +1,6 @@
 { lib, config, ... }:
 let
   v = config.nagi.variables;
-  desktopEnabled = v.desktop.enable;
   enabled = v.features.fileManager.thunar.enable;
 in
 {

@@ -106,10 +106,9 @@ in
                   type = types.nonEmptyStr;
                   default =
                     (sessionCommands {
-                      sessionShell = desktopArgs.config.sessionShell;
                       noctaliaCommand = desktopArgs.config.noctalia.command;
                     }).lockCommand;
-                  description = "Lock command. Default follows desktop.sessionShell.";
+                  description = "Lock command. Default follows desktop.noctalia.command.";
                 };
                 idleSeconds = mkOption {
                   type = types.ints.positive;

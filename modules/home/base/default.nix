@@ -35,13 +35,8 @@ let
   sessionShellLib = import ../desktop/session-shell/lib.nix { inherit lib vars; };
   noctaliaEnabled = sessionShellLib.noctaliaEnable;
   sessionShellName = sessionShellLib.sessionShell;
-  restartShellPackage = import ../desktop/session-shell/restart.nix {
-    inherit pkgs;
-    inherit (sessionShellLib) restart;
-  };
-  restartShellCommand = lib.optionalString (
-    restartShellPackage != null
-  ) "${restartShellPackage}/bin/nagi-restart-shell";
+  restartShellPackage = import ../desktop/session-shell/restart.nix { inherit pkgs; };
+  restartShellCommand = "${restartShellPackage}/bin/nagi-restart-shell";
   configuredFlakeDirectory = get [ "users" "flakeDirectory" ] null;
   flakeDirectory =
     if configuredFlakeDirectory == null then
@@ -57,32 +52,6 @@ let
       "zen-beta.desktop"
     else
       zenPkg.meta.desktopFileName or "zen.desktop";
-  thunarPkg =
-    let
-      topLevelPkg = lib.attrByPath [ "thunar" ] null pkgs;
-      archivePlugin = lib.attrByPath [ "thunar-archive-plugin" ] null pkgs;
-    in
-    if topLevelPkg != null && archivePlugin != null then
-      topLevelPkg.override { thunarPlugins = [ archivePlugin ]; }
-    else
-      topLevelPkg;
-  archivePluginPkg =
-    let
-      topLevelPkg = lib.attrByPath [ "thunar-archive-plugin" ] null pkgs;
-    in
-    topLevelPkg;
-  xfconfPkg =
-    let
-      topLevelPkg = lib.attrByPath [ "xfconf" ] null pkgs;
-      xfcePkg = lib.attrByPath [ "xfce" "xfconf" ] null pkgs;
-    in
-    if topLevelPkg != null then topLevelPkg else xfcePkg;
-  archiveManagerPkg =
-    let
-      fileRoller = lib.attrByPath [ "file-roller" ] null pkgs;
-      xarchiver = lib.attrByPath [ "xarchiver" ] null pkgs;
-    in
-    if fileRoller != null then fileRoller else xarchiver;
   heliumPkg = lib.findFirst (pkg: pkg != null) null [
     (lib.attrByPath [ "helium2nix" "packages" system "default" ] null inputs)
     (lib.attrByPath [ "helium2nix" "packages" system "helium" ] null inputs)
@@ -118,11 +87,6 @@ let
     helium = heliumEnabled;
     mullvadBrowser = mullvadBrowserEnabled;
   };
-  browserPackageMap = {
-    zen = zenPkg;
-    helium = heliumPkg;
-    mullvadBrowser = pkgs.mullvad-browser;
-  };
   desktopFileFor =
     pkg: fallback: if pkg == null then fallback else (pkg.meta.desktopFileName or fallback);
   browserDesktopMap = {
@@ -130,7 +94,6 @@ let
     helium = desktopFileFor heliumPkg "helium.desktop";
     mullvadBrowser = desktopFileFor pkgs.mullvad-browser "mullvad-browser.desktop";
   };
-  browserPkg = lib.attrByPath [ browserDefault ] null browserPackageMap;
   browserDesktopFile = lib.attrByPath [ browserDefault ] "zen.desktop" browserDesktopMap;
   browserMimeTypes = [
     "application/xhtml+xml"
@@ -190,28 +153,8 @@ in
       message = "features.terminals.default is \"${terminalDefault}\" but features.terminals.${terminalDefault}.enable is false.";
     }
     {
-      assertion = !(browserDefault == "helium" && browserPkg == null);
-      message = "desktop.browser.default = \"helium\" requires a resolvable helium2nix package.";
-    }
-    {
       assertion = (gitUserName == null) == (gitUserEmail == null);
       message = "Set both users.git.name and users.git.email (or leave both unset).";
-    }
-    {
-      assertion = !(thunarEnabled && thunarPkg == null);
-      message = "features.fileManager.thunar.enable is true, but thunar package could not be resolved from nixpkgs.";
-    }
-    {
-      assertion = !(thunarEnabled && archivePluginPkg == null);
-      message = "features.fileManager.thunar.enable is true, but thunar-archive-plugin package could not be resolved from nixpkgs.";
-    }
-    {
-      assertion = !(thunarEnabled && xfconfPkg == null);
-      message = "features.fileManager.thunar.enable is true, but xfconf package could not be resolved from nixpkgs.";
-    }
-    {
-      assertion = !(thunarEnabled && archiveManagerPkg == null);
-      message = "features.fileManager.thunar.enable is true, but no archive manager package (file-roller/xarchiver) could be resolved from nixpkgs.";
     }
   ];
 
@@ -257,12 +200,14 @@ in
         wget
         curl
       ])
-      ++ lib.optional (restartShellPackage != null) restartShellPackage
+      ++ [ restartShellPackage ]
       ++ lib.optionals alacrittyEnabled [ pkgs.alacritty ]
       ++ lib.optionals footEnabled [ pkgs.foot ]
-      ++ lib.optionals (thunarEnabled && thunarPkg != null) [ thunarPkg ]
-      ++ lib.optionals (thunarEnabled && xfconfPkg != null) [ xfconfPkg ]
-      ++ lib.optionals (thunarEnabled && archiveManagerPkg != null) [ archiveManagerPkg ]
+      ++ lib.optionals thunarEnabled [
+        (pkgs.thunar.override { thunarPlugins = [ pkgs.thunar-archive-plugin ]; })
+        pkgs.xfconf
+        pkgs.file-roller
+      ]
       ++ lib.optionals (zenEnabled && zenPkg != null) [ zenPkg ]
       ++ lib.optionals (heliumEnabled && heliumWrapped != null) [ heliumWrapped ]
       ++ lib.optionals mullvadBrowserEnabled [ pkgs.mullvad-browser ]
@@ -311,19 +256,18 @@ in
       interactiveShellInit = ''
         set -g fish_greeting
       '';
-      functions =
-        lib.optionalAttrs (restartShellCommand != "") {
-          restart-shell = {
-            body = restartShellCommand;
-          };
-        }
-        // lib.optionalAttrs noctaliaEnabled {
-          restart-noctalia = {
-            body = "restart-shell";
-          };
+      functions = {
+        restart-shell = {
+          body = restartShellCommand;
         };
+      }
+      // lib.optionalAttrs noctaliaEnabled {
+        restart-noctalia = {
+          body = "restart-shell";
+        };
+      };
     };
-    zsh.initContent = lib.mkIf (zshEnabled && restartShellCommand != "") ''
+    zsh.initContent = lib.mkIf zshEnabled ''
       restart-shell() { ${restartShellCommand}; }
       ${lib.optionalString (sessionShellName == "noctalia") "restart-noctalia() { restart-shell; }"}
     '';

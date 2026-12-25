@@ -223,17 +223,5 @@
         docker.enable = false;
       };
     };
-    ai = {
-      enable = false;
-      comfyui = {
-        enable = false;
-      };
-      ollama = {
-        enable = false;
-      };
-      openWebui = {
-        enable = false;
-      };
-    };
   };
 }

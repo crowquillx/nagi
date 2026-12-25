@@ -35,21 +35,10 @@
   };
 
   features = {
-    swap = {
-      # Single deliberate design for this AMD laptop: compressed zram only.
-      # Disk swapfile is redundant alongside zram and was paired with a broken
-      # undeclared LUKS swap mapper in hardware-configuration.nix.
-      zram = {
-        enable = true;
-        memoryPercent = 25;
-      };
-      disk = {
-        enable = false;
-        path = "/var/lib/swapfile";
-        sizeMiB = 4096;
-      };
-      swappiness = 10;
-    };
+    # Single deliberate design for this AMD laptop: compressed zram only.
+    # Disk swapfile is redundant alongside zram and was paired with a broken
+    # undeclared LUKS swap mapper in hardware-configuration.nix.
+    swap.disk.enable = false;
 
   };
 

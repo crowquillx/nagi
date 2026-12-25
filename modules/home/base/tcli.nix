@@ -37,11 +37,13 @@ in
 
   programs = {
     bash.shellAliases = {
-      fu = "tcli update";
-      fr = "tcli rebuild";
-      ncg = "tcli gc";
-      winblows = "systemctl reboot --boot-loader-entry=auto-windows";
-      enterbios = "systemctl reboot --boot-loader-entry=auto-reboot-to-firmware-setup";
+      inherit (sharedAliases)
+        fu
+        fr
+        ncg
+        winblows
+        enterbios
+        ;
     };
 
     fish.shellAliases = lib.mkIf fishEnabled sharedAliases;

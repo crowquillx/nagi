@@ -52,16 +52,6 @@
       };
       godot.enable = false;
     };
-    virtualisation = {
-      vmHost = {
-        enable = false;
-        spiceUSBRedirection.enable = true;
-      };
-      containers = {
-        podman.enable = false;
-        docker.enable = false;
-      };
-    };
 
     laptop = {
       enable = true;

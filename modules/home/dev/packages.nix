@@ -44,15 +44,8 @@ let
   geminiCliPkg =
     let
       llmPkg = llmAgent "antigravity-cli";
-      sourcePkg = lib.attrByPath [ "antigravity-cli" ] null pkgs;
-      binPkg = lib.attrByPath [ "antigravity-cli-bin" ] null pkgs;
     in
-    if llmPkg != null then
-      llmPkg
-    else if sourcePkg != null then
-      sourcePkg
-    else
-      binPkg;
+    if llmPkg != null then llmPkg else lib.attrByPath [ "antigravity-cli" ] null pkgs;
   piPkg = llmAgent "pi";
   ohMyPiPkg = llmAgent "omp";
   herdrPkg = llmAgent "herdr";
@@ -95,15 +88,6 @@ let
   uvPkg = lib.attrByPath [ "uv" ] null pkgs;
   deadnixPkg = lib.attrByPath [ "deadnix" ] null pkgs;
   alejandraPkg = lib.attrByPath [ "alejandra" ] null pkgs;
-  nixfmtPkg = lib.findFirst (pkg: pkg != null) null [
-    (lib.attrByPath [ "nixfmt" ] null pkgs)
-    (lib.attrByPath [ "nixfmt-classic" ] null pkgs)
-    (lib.attrByPath [ "nixfmt-rfc-style" ] null pkgs)
-  ];
-  nixLspPkg = lib.findFirst (pkg: pkg != null) null [
-    (lib.attrByPath [ "nixd" ] null pkgs)
-    (lib.attrByPath [ "nil" ] null pkgs)
-  ];
   t3UpstreamPkg = llmAgent "t3code";
   t3ProviderPackages = lib.filter (pkg: pkg != null) [
     (if codexNative then null else llmAgent "codex")
@@ -187,12 +171,7 @@ let
           mainProgram = "t3code-desktop";
         };
       };
-  t3DesktopProgram =
-    if t3DesktopPkg == null then
-      "t3code-desktop"
-    else
-      t3DesktopPkg.meta.mainProgram or "t3code-desktop";
-  t3DesktopBin = lib.optionalString (t3DesktopPkg != null) "${t3DesktopPkg}/bin/${t3DesktopProgram}";
+  t3DesktopBin = lib.optionalString (t3DesktopPkg != null) "${t3DesktopPkg}/bin/t3code-desktop";
   t3UrlHandlerPath = "${config.home.homeDirectory}/.local/share/applications/t3code-url-handler.desktop";
   t3UrlHandlerText = lib.optionalString (t3DesktopBin != "") ''
     [Desktop Entry]
@@ -240,7 +219,7 @@ let
       "features.codingTools.paseo.enable is true, but package 'paseo-desktop' could not be resolved from llm-agents.nix."
     )
     (mkRequiredPackageRule geminiEnabled geminiCliPkg
-      "features.codingTools.aiCli.gemini.enable is true, but package 'gemini-cli' could not be resolved from llm-agents.nix, nixpkgs, or gemini-cli-bin fallback."
+      "features.codingTools.aiCli.gemini.enable is true, but package 'gemini-cli' could not be resolved from llm-agents.nix or nixpkgs."
     )
     (mkRequiredPackageRule (claudeEnabled && !claudeNative) claudeCodePkg
       "features.codingTools.aiCli.claude.enable is true, but package 'claude-code' could not be resolved from llm-agents.nix."
@@ -282,12 +261,8 @@ let
     (mkRequiredPackageRule nixToolsEnabled alejandraPkg
       "features.codingTools.nixTools.enable is true, but nixpkgs package 'alejandra' could not be resolved."
     )
-    (mkRequiredPackageRule nixToolsEnabled nixfmtPkg
-      "features.codingTools.nixTools.enable is true, but no nixfmt package could be resolved."
-    )
-    (mkRequiredPackageRule nixToolsEnabled nixLspPkg
-      "features.codingTools.nixTools.enable is true, but no Nix language server (nixd or nil) could be resolved."
-    )
+    (mkPackageRule nixToolsEnabled pkgs.nixfmt)
+    (mkPackageRule nixToolsEnabled pkgs.nixd)
     (mkRequiredPackageRule t3codeEnabled t3codePkg
       "features.codingTools.editors.t3code.enable is true, but package 't3code' could not be resolved from llm-agents.nix."
     )
@@ -364,7 +339,7 @@ in
     t3code = {
       name = "T3 Code";
       comment = "Control surface for coding agents";
-      exec = "${t3DesktopProgram} %U";
+      exec = "t3code-desktop %U";
       terminal = false;
       type = "Application";
       categories = [ "Development" ];

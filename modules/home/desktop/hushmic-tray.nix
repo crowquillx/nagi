@@ -21,8 +21,6 @@ in
           pkgs.systemd
         ];
         text = ''
-          set -euo pipefail
-
           until busctl --user --quiet status org.kde.StatusNotifierWatcher >/dev/null 2>&1; do
             sleep 0.25
           done

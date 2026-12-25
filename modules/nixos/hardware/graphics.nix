@@ -7,14 +7,6 @@
 let
   v = config.nagi.variables;
 
-  allowedProfiles = [
-    "auto"
-    "none"
-    "amd"
-    "intel"
-    "nvidia"
-    "vm"
-  ];
   hostIsVm = v.host.isVm;
   profileRaw = v.graphics.profile;
   profile = if profileRaw == "auto" then if hostIsVm then "vm" else "none" else profileRaw;
@@ -35,13 +27,6 @@ in
   config = lib.mkMerge [
     {
       assertions = [
-        {
-          assertion = builtins.elem profileRaw allowedProfiles;
-          message = ''
-            Invalid graphics.profile "${toString profileRaw}".
-            Allowed values: ${lib.concatStringsSep ", " allowedProfiles}
-          '';
-        }
         {
           assertion = missingPackageNames == [ ];
           message = "Unknown graphics.extraPackages entries: ${lib.concatStringsSep ", " missingPackageNames}";

@@ -10,11 +10,10 @@ let
   get = path: default: lib.attrByPath path default v;
   desktopEnabled = get [ "desktop" "enable" ] true;
   shell = import ./session-shell/lib.nix { inherit lib vars; };
-  inherit (shell) shellOwnsIdle matePolkitEnable;
+  inherit (shell) shellOwnsIdle;
   sessionEnabled = get [ "desktop" "session" "enable" ] desktopEnabled;
   waylandTarget = config.wayland.systemd.target;
 
-  polkitEnable = get [ "desktop" "session" "polkit" "enable" ] true;
   lockEnable = get [ "desktop" "session" "lock" "enable" ] true;
   lockCommand = get [ "desktop" "session" "lock" "command" ] shell.lockCommand;
   idleSeconds = get [ "desktop" "session" "lock" "idleSeconds" ] 600;
@@ -60,23 +59,6 @@ in
     }
     (lib.mkIf (desktopEnabled && sessionEnabled) {
       systemd.user.services = lib.mkMerge [
-        (lib.mkIf (polkitEnable && matePolkitEnable) {
-          nagi-polkit-agent = {
-            Unit = {
-              Description = "Tanos Polkit Authentication Agent";
-              PartOf = [ waylandTarget ];
-              After = [ waylandTarget ];
-            };
-            Service = {
-              ExecStart = "${pkgs.mate-polkit}/libexec/polkit-mate-authentication-agent-1";
-              Restart = "on-failure";
-              RestartSec = 2;
-            };
-            Install = {
-              WantedBy = [ waylandTarget ];
-            };
-          };
-        })
         (lib.mkIf (lockEnable && !shellOwnsIdle) {
           nagi-idle-lock = {
             Unit = {

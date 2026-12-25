@@ -12,13 +12,6 @@ let
 in
 {
   config = lib.mkIf v.desktop.enable {
-    assertions = [
-      {
-        assertion = cursorPackage != null;
-        message = "desktop.enable requires the nixpkgs package '${cursorTheme.packageAttr}' for the Noctalia Greeter cursor.";
-      }
-    ];
-
     services.displayManager.noctalia-greeter = {
       enable = true;
       # Constrained appearance-only sync without an admin prompt, limited by

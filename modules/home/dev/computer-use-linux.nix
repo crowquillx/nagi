@@ -10,9 +10,7 @@ let
   enabled = get [ "features" "mcp" "computerUseLinux" "enable" ] false;
   packageNames = get [ "users" "extraPackages" ] [ ];
   pkg = lib.attrByPath [ "computer-use-linux" ] null pkgs;
-  ydotoolPkg = lib.attrByPath [ "ydotool" ] null pkgs;
   waylandTarget = config.wayland.systemd.target;
-  wrappedPkg = pkg;
 in
 {
   config = lib.mkMerge [
@@ -21,10 +19,6 @@ in
         {
           assertion = !(enabled && pkg == null);
           message = "features.mcp.computerUseLinux.enable is true, but package 'computer-use-linux' could not be resolved.";
-        }
-        {
-          assertion = !(enabled && ydotoolPkg == null);
-          message = "features.mcp.computerUseLinux.enable is true, but nixpkgs package 'ydotool' could not be resolved.";
         }
         {
           assertion = !(enabled && builtins.elem "computer-use-linux" packageNames);
@@ -36,10 +30,10 @@ in
         }
       ];
     }
-    (lib.mkIf (enabled && wrappedPkg != null && ydotoolPkg != null) {
+    (lib.mkIf (enabled && pkg != null) {
       home.packages = [
-        wrappedPkg
-        ydotoolPkg
+        pkg
+        pkgs.ydotool
       ];
 
       home.sessionVariables = {
@@ -58,7 +52,7 @@ in
 
       programs.mcp.enable = true;
       programs.mcp.servers.computer-use-linux = {
-        command = lib.getExe wrappedPkg;
+        command = lib.getExe pkg;
         args = [ "mcp" ];
       };
 
@@ -70,7 +64,7 @@ in
           PartOf = [ waylandTarget ];
         };
         Service = {
-          ExecStart = "${lib.getExe' ydotoolPkg "ydotoold"} --socket-path=%t/.ydotool_socket --socket-perm=0600";
+          ExecStart = "${lib.getExe' pkgs.ydotool "ydotoold"} --socket-path=%t/.ydotool_socket --socket-perm=0600";
           Restart = "on-failure";
           RestartSec = 1;
         };
