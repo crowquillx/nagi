@@ -91,21 +91,10 @@ def toggle_discord(cancelled=None):
 class PressFilter:
     """Accept one physical down event until its matching release."""
 
-    def __init__(self, button, held=False):
-        self.button = button
-        self.held = held
-        self.dropped = False
+    def __init__(self):
+        self.held = False
 
-    def accept(self, kind, code, value, current_held):
-        if kind == ecodes.EV_SYN and code == ecodes.SYN_DROPPED:
-            self.dropped = True
-        if self.dropped:
-            if kind == ecodes.EV_SYN and code == ecodes.SYN_REPORT:
-                self.held = current_held()
-                self.dropped = False
-            return False
-        if kind != ecodes.EV_KEY or code != self.button:
-            return False
+    def accept(self, value):
         if value == 0:
             self.held = False
         elif value == 1 and not self.held:
@@ -120,7 +109,7 @@ class MouseRelay:
         self.virtual = virtual
         self.button = button
         self.on_press = on_press
-        self.presses = PressFilter(button)
+        self.presses = PressFilter()
         self.forwarded_keys = set()
         self.dropped = False
 
@@ -142,7 +131,7 @@ class MouseRelay:
                 self.dropped = False
             return
         if event.type == ecodes.EV_KEY and event.code == self.button:
-            if self.presses.accept(event.type, event.code, event.value, lambda: False):
+            if self.presses.accept(event.value):
                 self.on_press()
             return
         self.virtual.write_event(event)

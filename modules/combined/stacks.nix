@@ -126,25 +126,6 @@ let
   ];
 in
 {
-  inherit
-    nixosBase
-    nixosMounts
-    nixosHardware
-    nixosDesktop
-    nixosShells
-    nixosServices
-    nixosSecurity
-    nixosProfiles
-    homeBase
-    homeDev
-    homeMedia
-    homeTerminals
-    homeTheme
-    homeShell
-    homeDesktop
-    homeSecurity
-    ;
-
   nixosModules =
     nixosBase
     ++ nixosMounts

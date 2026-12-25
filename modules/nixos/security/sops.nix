@@ -13,18 +13,16 @@ let
     agePublicKey
     defaultSopsFile
     gnupgHome
+    signingKey
+    sshKey
     ;
   enabled = sopsVars.enable;
   primaryUser = v.users.primary;
-  sshKey = {
-    inherit (sopsVars.sshKey) enable name pubName;
-    privMode = sopsVars.sshKey.privateMode;
-    pubMode = sopsVars.sshKey.publicMode;
-  };
-  signingKey = {
-    inherit (sopsVars.signingKey) enable name pubName;
-    privMode = sopsVars.signingKey.privateMode;
-    pubMode = sopsVars.signingKey.publicMode;
+  mkUserSecret = name: mode: {
+    owner = primaryUser;
+    group = "users";
+    inherit mode;
+    path = "/run/secrets/${name}";
   };
 in
 {
@@ -98,32 +96,12 @@ in
       };
     })
     (lib.mkIf (enabled && sshKey.enable) {
-      sops.secrets.${sshKey.name} = {
-        owner = primaryUser;
-        group = "users";
-        mode = sshKey.privMode;
-        path = "/run/secrets/${sshKey.name}";
-      };
-      sops.secrets.${sshKey.pubName} = {
-        owner = primaryUser;
-        group = "users";
-        mode = sshKey.pubMode;
-        path = "/run/secrets/${sshKey.pubName}";
-      };
+      sops.secrets.${sshKey.name} = mkUserSecret sshKey.name sshKey.privateMode;
+      sops.secrets.${sshKey.pubName} = mkUserSecret sshKey.pubName sshKey.publicMode;
     })
     (lib.mkIf (enabled && signingKey.enable) {
-      sops.secrets.${signingKey.name} = {
-        owner = primaryUser;
-        group = "users";
-        mode = signingKey.privMode;
-        path = "/run/secrets/${signingKey.name}";
-      };
-      sops.secrets.${signingKey.pubName} = {
-        owner = primaryUser;
-        group = "users";
-        mode = signingKey.pubMode;
-        path = "/run/secrets/${signingKey.pubName}";
-      };
+      sops.secrets.${signingKey.name} = mkUserSecret signingKey.name signingKey.privateMode;
+      sops.secrets.${signingKey.pubName} = mkUserSecret signingKey.pubName signingKey.publicMode;
     })
     (lib.optionalAttrs (enabled && administrativeGroup != null) {
       # Grant the primary user read access to /var/lib/sops-nix/key.txt

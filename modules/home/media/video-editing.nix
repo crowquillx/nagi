@@ -11,21 +11,11 @@ let
   davinciResolveEdition = get [ "features" "videoEditing" "davinciResolve" "edition" ] "free";
   packageNames = get [ "users" "extraPackages" ] [ ];
 
-  kdenlivePkg = lib.attrByPath [ "kdePackages" "kdenlive" ] null pkgs;
   davinciResolvePackageName =
     if davinciResolveEdition == "studio" then "davinci-resolve-studio" else "davinci-resolve";
-  davinciResolvePkg = lib.attrByPath [ davinciResolvePackageName ] null pkgs;
 in
 {
   assertions = [
-    {
-      assertion = !(kdenliveEnabled && kdenlivePkg == null);
-      message = "features.videoEditing.kdenlive.enable is true, but nixpkgs package 'kdePackages.kdenlive' could not be resolved.";
-    }
-    {
-      assertion = !(davinciResolveEnabled && davinciResolvePkg == null);
-      message = "features.videoEditing.davinciResolve.enable is true, but nixpkgs package '${davinciResolvePackageName}' could not be resolved.";
-    }
     {
       assertion = !(kdenliveEnabled && builtins.elem "kdePackages.kdenlive" packageNames);
       message = "Kdenlive is declared twice; use features.videoEditing.kdenlive.enable instead of users.extraPackages.";
@@ -47,6 +37,6 @@ in
   ];
 
   home.packages =
-    lib.optionals (kdenliveEnabled && kdenlivePkg != null) [ kdenlivePkg ]
-    ++ lib.optionals (davinciResolveEnabled && davinciResolvePkg != null) [ davinciResolvePkg ];
+    lib.optional kdenliveEnabled pkgs.kdePackages.kdenlive
+    ++ lib.optional davinciResolveEnabled pkgs.${davinciResolvePackageName};
 }

@@ -54,18 +54,9 @@ class ToggleTests(unittest.TestCase):
         self.assertEqual(relay.forwarded_keys, set())
 
     def test_duplicate_down_is_suppressed_until_release(self):
-        presses = app.PressFilter(276)
-        events = [(1, 275, 1), (1, 276, 1), (1, 276, 2), (1, 276, 1),
-                  (1, 276, 0), (1, 276, 1), (1, 276, 0)]
-        result = [presses.accept(*event, lambda: False) for event in events]
-        self.assertEqual(result, [False, True, False, False, False, True, False])
-
-    def test_dropped_events_do_not_replay_a_press(self):
-        presses = app.PressFilter(276)
-        for event in [(0, 3, 0), (1, 276, 1), (0, 0, 0), (1, 276, 1)]:
-            self.assertFalse(presses.accept(*event, lambda: True))
-        presses.accept(1, 276, 0, lambda: False)
-        self.assertTrue(presses.accept(1, 276, 1, lambda: True))
+        presses = app.PressFilter()
+        result = [presses.accept(value) for value in [1, 2, 1, 0, 1, 0]]
+        self.assertEqual(result, [True, False, False, False, True, False])
 
     def test_discord_restart_uses_new_menu_item_and_hidden_item(self):
         session = {'destination': ':1.92', 'item_id': 30}

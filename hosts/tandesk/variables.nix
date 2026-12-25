@@ -85,18 +85,7 @@
       codex.installMethod = "native";
       pi.installMethod = "native";
     };
-    swap = {
-      zram = {
-        enable = true;
-        memoryPercent = 25;
-      };
-      disk = {
-        enable = true;
-        path = "/var/lib/swapfile";
-        sizeMiB = 4096;
-      };
-      swappiness = 10;
-    };
+    swap.disk.enable = true;
     virtualisation.macosBuilder.enable = true;
   };
 

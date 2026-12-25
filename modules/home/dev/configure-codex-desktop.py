@@ -27,17 +27,16 @@ FEATURE_FLAGS = {
 }
 
 
-def upsert_feature_flags(text: str, flags: dict[str, str] | None = None) -> str:
-    flags = FEATURE_FLAGS if flags is None else flags
+def upsert_feature_flags(text: str) -> str:
     features_re = re.compile(r"(?ms)^\[features\]\n(?P<body>.*?)(?=^\[|\Z)")
     match = features_re.search(text)
     if match is None:
         prefix = "\n" if text and not text.endswith("\n") else ""
-        body = "".join(f"{key} = {value}\n" for key, value in flags.items())
+        body = "".join(f"{key} = {value}\n" for key, value in FEATURE_FLAGS.items())
         return f"{text}{prefix}[features]\n{body}"
 
     body = match.group("body")
-    for key, value in flags.items():
+    for key, value in FEATURE_FLAGS.items():
         if re.search(rf"(?m)^{re.escape(key)}\s*=", body):
             body = re.sub(rf"(?m)^{re.escape(key)}\s*=.*$", f"{key} = {value}", body)
         else:
@@ -256,36 +255,13 @@ def atomic_write(path: Path, text: str) -> None:
             temporary_path.unlink(missing_ok=True)
 
 
-def configure_config(
-    config_path: Path,
-    *,
-    source: str,
-    node_repl_command: str,
-    node_repl_node_path: str,
-    app_version: str,
-    node_repl_node_module_dirs: str = "",
-    node_repl_trusted_code_paths: str = "",
-    codex_cli_path: str = "",
-    computer_use_linux_command: str = "",
-    computer_use_linux_cwd: str = "",
-) -> None:
+def configure_config(config_path: Path, **settings: str) -> None:
     try:
         text = config_path.read_text(encoding="utf-8")
     except FileNotFoundError:
         text = ""
 
-    transformed = transform_config(
-        text,
-        source=source,
-        node_repl_command=node_repl_command,
-        node_repl_node_path=node_repl_node_path,
-        app_version=app_version,
-        node_repl_node_module_dirs=node_repl_node_module_dirs,
-        node_repl_trusted_code_paths=node_repl_trusted_code_paths,
-        codex_cli_path=codex_cli_path,
-        computer_use_linux_command=computer_use_linux_command,
-        computer_use_linux_cwd=computer_use_linux_cwd,
-    )
+    transformed = transform_config(text, **settings)
     atomic_write(config_path, transformed)
 
 
